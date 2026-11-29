@@ -30,11 +30,11 @@ jobs:
       - name: Select signing channel
         id: signing
         env:
-          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_B64 || '' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && secrets.ANDROID_KEY_ALIAS || '' }}
-          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEY_PASSWORD || '' }}
-          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
           count=0
@@ -55,16 +55,16 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
       - name: Build and test
         env:
-          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_B64 || '' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && secrets.ANDROID_KEY_ALIAS || '' }}
-          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEY_PASSWORD || '' }}
-          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:cyclonedxDirectBom --no-daemon
       - name: Verify APK certificate
         env:
           CHANNEL: ${{ steps.signing.outputs.channel }}
-          RELEASE_CERT: ${{ github.event_name == 'push' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+          RELEASE_CERT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
@@ -77,6 +77,9 @@ jobs:
             test "$(grep -c 'certificate SHA-256 digest:' cert.txt)" = 1
             printf 'Certificate SHA256: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: Remove private signing material
+        if: always()
+        run: rm -f build/aurora-release.jks
       - name: Prepare release assets
         env:
           CHANNEL: ${{ steps.signing.outputs.channel }}
