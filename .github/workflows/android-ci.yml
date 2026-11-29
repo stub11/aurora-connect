@@ -9,6 +9,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      channel: ${{ steps.signing.outputs.channel }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,18 +27,80 @@ jobs:
         run: |
           mkdir -p build
           base64 -d android/dev-keystore.jks.b64 > build/aurora-dev.jks
-      - run: gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:cyclonedxDirectBom --no-daemon
+      - name: Select signing channel
+        id: signing
+        env:
+          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+        run: |
+          set -euo pipefail
+          count=0
+          for name in ANDROID_KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_RELEASE_CERT_SHA256; do
+            if [[ -n "${!name}" ]]; then count=$((count+1)); fi
+          done
+          channel=dev
+          if [[ "$count" == 5 ]]; then
+            [[ "$ANDROID_RELEASE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            test "$ANDROID_RELEASE_CERT_SHA256" != "$(cat android/dev-cert.sha256)"
+            umask 077
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > build/aurora-release.jks
+            channel=release
+          elif [[ "$count" != 0 ]]; then
+            echo "Incomplete release signing configuration" >&2
+            exit 1
+          fi
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        env:
+          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+        run: gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:cyclonedxDirectBom --no-daemon
       - name: Verify APK certificate
+        env:
+          CHANNEL: ${{ steps.signing.outputs.channel }}
+          RELEASE_CERT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
             actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' cert.txt)
-            test "$actual" = "$(cat android/dev-cert.sha256)"
+            expected=$(cat android/dev-cert.sha256)
+            if [[ "$apk" == */release/* && "$CHANNEL" == release ]]; then expected="$RELEASE_CERT"; fi
+            test "$actual" = "$expected"
+            test "$(grep -c 'certificate SHA-256 digest:' cert.txt)" = 1
             printf 'Certificate SHA256: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
           done
-      - name: Prepare dev release assets
+      - name: Verify repeat build of selected channel
+        env:
+          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+        run: |
+          set -euo pipefail
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$signer" verify --print-certs "$apk" > build/first-cert.txt
+          gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
+          "$signer" verify --print-certs "$apk" > build/second-cert.txt
+          for cert in build/first-cert.txt build/second-cert.txt; do
+            test "$(grep -c 'certificate SHA-256 digest:' "$cert")" = 1
+          done
+          diff <(grep 'certificate SHA-256 digest:' build/first-cert.txt) <(grep 'certificate SHA-256 digest:' build/second-cert.txt)
+      - name: Remove private signing material
+        if: always()
+        run: rm -f build/aurora-release.jks
+      - name: Prepare release assets
+        env:
+          CHANNEL: ${{ steps.signing.outputs.channel }}
         run: |
           set -euo pipefail
           mkdir -p build/dev-release
@@ -84,7 +148,8 @@ jobs:
               "sha256": digest,
               "size": apk.stat().st_size,
               "date": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "notes": "Тестовая сборка Aurora Connect",
+              "channel": os.environ["CHANNEL"],
+              "notes": "Тестовая сборка Aurora Connect" if os.environ["CHANNEL"] == "dev" else "Подписанная предварительная сборка Aurora Connect",
           }
           (assets / "update.json").write_text(
               json.dumps(manifest, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -100,6 +165,9 @@ jobs:
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: android
+    concurrency:
+      group: aurora-publish
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -110,9 +178,44 @@ jobs:
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.android.outputs.channel }}
         run: |
           set -euo pipefail
           VERSION_NAME="0.1.0-${GITHUB_SHA:0:8}"
           APK="aurora-connect-$VERSION_NAME.apk"
           sha256sum --check SHA256
-          gh release create "dev-$GITHUB_RUN_NUMBER" "$APK" SHA256 update.json sbom.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Dev $VERSION_NAME" --notes "Тестовая сборка. Не импортируйте реальный конфиг."
+          # Compare only the latest published APK of this channel; never fall back across channels.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' > tags.txt
+          previous=$(awk -v prefix="$CHANNEL-" 'index($0,prefix)==1 { n=substr($0,length(prefix)+1); if(n ~ /^[0-9]+$/) print n }' tags.txt | sort -nr | sed -n '1p')
+          if [[ -n "$previous" ]]; then
+            test "$GITHUB_RUN_NUMBER" -gt "$previous"
+            mkdir previous
+            gh release download "$CHANNEL-$previous" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --pattern update.json --dir previous
+            python - "$previous" <<'PY'
+          import json, sys, pathlib
+          p = pathlib.Path("previous")
+          m = json.loads((p / "update.json").read_text())
+          import os, hashlib
+          channel = os.environ["CHANNEL"]
+          # Only historical dev tags may omit channel. Certificate verification below is mandatory.
+          if m.get("channel", "dev" if channel == "dev" and "channel" not in m else None) != channel:
+              raise SystemExit("Previous manifest channel mismatch")
+          if type(m.get("versionCode")) is not int or m["versionCode"] != int(sys.argv[1]):
+              raise SystemExit("Previous manifest version mismatch")
+          apks = list(p.glob("*.apk"))
+          if len(apks) != 1 or m.get("file") != apks[0].name:
+              raise SystemExit("Previous APK filename mismatch")
+          with apks[0].open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          if m.get("sha256") != digest:
+              raise SystemExit("Previous APK hash mismatch")
+          PY
+            signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+            "$signer" verify --print-certs previous/*.apk > previous-cert.txt
+            "$signer" verify --print-certs "$APK" > current-cert.txt
+            for cert in previous-cert.txt current-cert.txt; do
+              test "$(grep -c 'certificate SHA-256 digest:' "$cert")" = 1
+            done
+            diff <(grep 'certificate SHA-256 digest:' previous-cert.txt) <(grep 'certificate SHA-256 digest:' current-cert.txt)
+          fi
+          gh release create "$CHANNEL-$GITHUB_RUN_NUMBER" "$APK" SHA256 update.json sbom.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$CHANNEL $VERSION_NAME" --notes "Предварительная сборка Aurora Connect ($CHANNEL). Для dev не импортируйте реальный конфиг."
