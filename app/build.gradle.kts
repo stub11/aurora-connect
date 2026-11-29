@@ -9,6 +9,10 @@ plugins {
 }
 
 val auroraVersionName = "0.1.0-" + (System.getenv("GITHUB_SHA")?.take(8) ?: "local")
+val signingNames = listOf("ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD", "ANDROID_RELEASE_CERT_SHA256")
+val signingValues = signingNames.associateWith { System.getenv(it).orEmpty() }
+val privateSigning = signingValues.values.all { it.isNotBlank() }
+require(privateSigning || signingValues.values.all { it.isBlank() }) { "Incomplete release signing configuration" }
 android {
  namespace = "dev.aurora.connect"
  compileSdk = 35
@@ -20,6 +24,7 @@ android {
   versionName = auroraVersionName
   val devCertificate = rootProject.file("android/dev-cert.sha256").readText().trim()
   buildConfigField("String", "DEV_CERT_SHA256", "\"$devCertificate\"")
+  buildConfigField("String", "UPDATE_CHANNEL", "\"dev\"")
  }
  signingConfigs {
   create("dev") {
@@ -28,8 +33,22 @@ android {
    keyAlias = "aurora-dev"
    keyPassword = "aurora-dev-public"
   }
+  if (privateSigning) {
+   create("privateRelease") {
+    storeFile = rootProject.file("build/aurora-release.jks")
+    storePassword = signingValues.getValue("ANDROID_KEYSTORE_PASSWORD")
+    keyAlias = signingValues.getValue("ANDROID_KEY_ALIAS")
+    keyPassword = signingValues.getValue("ANDROID_KEY_PASSWORD")
+   }
+  }
  }
- buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("dev") }; getByName("debug") { signingConfig = signingConfigs.getByName("dev") } }
+ buildTypes {
+  getByName("release") {
+   signingConfig = signingConfigs.getByName(if (privateSigning) "privateRelease" else "dev")
+   buildConfigField("String", "UPDATE_CHANNEL", if (privateSigning) "\"release\"" else "\"dev\"")
+  }
+  getByName("debug") { signingConfig = signingConfigs.getByName("dev") }
+ }
  buildFeatures { compose = true; buildConfig = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
