@@ -144,6 +144,9 @@ jobs:
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: android
+    concurrency:
+      group: aurora-publish
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -160,4 +163,27 @@ jobs:
           VERSION_NAME="0.1.0-${GITHUB_SHA:0:8}"
           APK="aurora-connect-$VERSION_NAME.apk"
           sha256sum --check SHA256
+          # Compare only the latest published APK of this channel; never fall back across channels.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' > tags.txt
+          previous=$(awk -v prefix="$CHANNEL-" 'index($0,prefix)==1 { n=substr($0,length(prefix)+1); if(n ~ /^[0-9]+$/) print n }' tags.txt | sort -nr | head -n 1)
+          if [[ -n "$previous" ]]; then
+            test "$GITHUB_RUN_NUMBER" -gt "$previous"
+            mkdir previous
+            gh release download "$CHANNEL-$previous" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --pattern update.json --dir previous
+            python - "$previous" <<'PY'
+          import json, sys, pathlib
+          p = pathlib.Path("previous")
+          m = json.loads((p / "update.json").read_text())
+          assert m["channel"] == __import__("os").environ["CHANNEL"]
+          assert m["versionCode"] == int(sys.argv[1])
+          assert len(list(p.glob("*.apk"))) == 1
+          PY
+            signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+            "$signer" verify --print-certs previous/*.apk > previous-cert.txt
+            "$signer" verify --print-certs "$APK" > current-cert.txt
+            for cert in previous-cert.txt current-cert.txt; do
+              test "$(grep -c 'certificate SHA-256 digest:' "$cert")" = 1
+            done
+            diff <(grep 'certificate SHA-256 digest:' previous-cert.txt) <(grep 'certificate SHA-256 digest:' current-cert.txt)
+          fi
           gh release create "$CHANNEL-$GITHUB_RUN_NUMBER" "$APK" SHA256 update.json sbom.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$CHANNEL $VERSION_NAME" --notes "Предварительная сборка Aurora Connect ($CHANNEL). Для dev не импортируйте реальный конфиг."
