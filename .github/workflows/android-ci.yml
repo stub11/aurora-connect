@@ -77,6 +77,24 @@ jobs:
             test "$(grep -c 'certificate SHA-256 digest:' cert.txt)" = 1
             printf 'Certificate SHA256: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: Verify repeat build of selected channel
+        env:
+          ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
+        run: |
+          set -euo pipefail
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$signer" verify --print-certs "$apk" > build/first-cert.txt
+          gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
+          "$signer" verify --print-certs "$apk" > build/second-cert.txt
+          for cert in build/first-cert.txt build/second-cert.txt; do
+            test "$(grep -c 'certificate SHA-256 digest:' "$cert")" = 1
+          done
+          diff <(grep 'certificate SHA-256 digest:' build/first-cert.txt) <(grep 'certificate SHA-256 digest:' build/second-cert.txt)
       - name: Remove private signing material
         if: always()
         run: rm -f build/aurora-release.jks
