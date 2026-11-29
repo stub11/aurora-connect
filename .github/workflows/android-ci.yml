@@ -165,7 +165,7 @@ jobs:
           sha256sum --check SHA256
           # Compare only the latest published APK of this channel; never fall back across channels.
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' > tags.txt
-          previous=$(awk -v prefix="$CHANNEL-" 'index($0,prefix)==1 { n=substr($0,length(prefix)+1); if(n ~ /^[0-9]+$/) print n }' tags.txt | sort -nr | head -n 1)
+          previous=$(awk -v prefix="$CHANNEL-" 'index($0,prefix)==1 { n=substr($0,length(prefix)+1); if(n ~ /^[0-9]+$/) print n }' tags.txt | sort -nr | sed -n '1p')
           if [[ -n "$previous" ]]; then
             test "$GITHUB_RUN_NUMBER" -gt "$previous"
             mkdir previous
@@ -174,9 +174,20 @@ jobs:
           import json, sys, pathlib
           p = pathlib.Path("previous")
           m = json.loads((p / "update.json").read_text())
-          assert m["channel"] == __import__("os").environ["CHANNEL"]
-          assert m["versionCode"] == int(sys.argv[1])
-          assert len(list(p.glob("*.apk"))) == 1
+          import os, hashlib
+          channel = os.environ["CHANNEL"]
+          # Only historical dev tags may omit channel. Certificate verification below is mandatory.
+          if m.get("channel", "dev" if channel == "dev" and "channel" not in m else None) != channel:
+              raise SystemExit("Previous manifest channel mismatch")
+          if type(m.get("versionCode")) is not int or m["versionCode"] != int(sys.argv[1]):
+              raise SystemExit("Previous manifest version mismatch")
+          apks = list(p.glob("*.apk"))
+          if len(apks) != 1 or m.get("file") != apks[0].name:
+              raise SystemExit("Previous APK filename mismatch")
+          with apks[0].open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          if m.get("sha256") != digest:
+              raise SystemExit("Previous APK hash mismatch")
           PY
             signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
             "$signer" verify --print-certs previous/*.apk > previous-cert.txt
