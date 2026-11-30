@@ -4,6 +4,7 @@ import android.os.Bundle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import android.net.VpnService
+import android.net.ConnectivityManager
 import android.content.ClipboardManager
 import android.content.ClipData
 import android.content.Context
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
  private val store by lazy { EncryptedConfigStore(applicationContext) }
  override fun onCreate(savedInstanceState: Bundle?) {
   super.onCreate(savedInstanceState)
+  UpdateCheckWorker.schedule(applicationContext)
   setContent { MaterialTheme(colorScheme = darkColorScheme()) { Screen() } }
  }
  @Composable private fun Screen() {

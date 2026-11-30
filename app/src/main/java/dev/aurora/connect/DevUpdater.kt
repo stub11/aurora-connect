@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import org.json.JSONArray
@@ -43,6 +45,7 @@ internal class DevUpdater(private val context: Context) {
     fun check(): DevRelease? {
         val local = installed()
         require(isDevSigned(local))
+        require(!vpnActive())
         val json = open("https://api.github.com/repos/$REPOSITORY/releases?per_page=20") {
             val bytes = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
@@ -70,6 +73,7 @@ internal class DevUpdater(private val context: Context) {
     ): Intent {
         val local = installed()
         require(isDevSigned(local) && release.versionCode > local.longVersionCode)
+        require(!vpnActive())
 
         val directory = File(context.cacheDir, "dev-updates")
         require(directory.isDirectory || directory.mkdirs())
@@ -127,6 +131,12 @@ internal class DevUpdater(private val context: Context) {
         } finally {
             if (!ready) apk.delete()
         }
+    }
+
+    private fun vpnActive(): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = cm.activeNetwork ?: return false
+        return cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
     private fun isDevSigned(info: PackageInfo): Boolean {

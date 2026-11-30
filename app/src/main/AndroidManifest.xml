@@ -4,6 +4,7 @@
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <application android:label="Aurora Connect" android:icon="@drawable/ic_aurora" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
  <provider android:name=".UpdateFileProvider"
   android:authorities="${applicationId}.updates" android:exported="false"
