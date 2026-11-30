@@ -15,6 +15,14 @@ class DevUpdaterTest {
     }
 
     @Test
+    fun rejectsOversizedAsset() {
+        val oversized = release(40).getJSONArray("assets").getJSONObject(0)
+            .put("size", 100L * 1024 * 1024 + 1)
+        val releases = JSONArray().put(release(40).put("assets", JSONArray().put(oversized)))
+        assertNull(newestDevRelease(releases, 39))
+    }
+
+    @Test
     fun rejectsStableDraftAndUntrustedAssets() {
         val releases = JSONArray()
             .put(release(39).put("prerelease", false))
