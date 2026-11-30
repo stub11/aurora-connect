@@ -59,6 +59,7 @@ dependencies {
  implementation(libs.material3)
  implementation(libs.activity)
  implementation(libs.wireguard)
+ implementation(libs.work.runtime)
  testImplementation(libs.junit)
  testImplementation("org.json:json:20250107")
 }
