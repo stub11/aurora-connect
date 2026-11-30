@@ -1,17 +1,15 @@
-name: Bootstrap public dev key
+name: Verify public dev key
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/bootstrap-dev-key.yml']
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/dev-keystore.jks.b64'
+      - 'android/dev-cert.sha256'
+      - '.github/workflows/bootstrap-dev-key.yml'
 permissions:
-  contents: write
-concurrency:
-  group: bootstrap-dev-key
-  cancel-in-progress: false
+  contents: read
 jobs:
-  bootstrap:
-    if: github.ref == 'refs/heads/main'
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -19,28 +17,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Generate once
+      - name: Verify committed public dev key
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f android/dev-keystore.jks.b64 ]]; then
-            test -s android/dev-cert.sha256
-            exit 0
-          fi
-          mkdir -p android
-          key="$RUNNER_TEMP/aurora-dev.jks"
-          keytool -genkeypair -storetype JKS -keystore "$key" -keyalg RSA -keysize 3072 -validity 10958 -alias aurora-dev -storepass aurora-dev-public -keypass aurora-dev-public -dname 'CN=Aurora Dev, O=Aurora Connect dev public key'
-          base64 -w0 "$key" > android/dev-keystore.jks.b64
-          keytool -exportcert -alias aurora-dev -keystore "$key" -storepass aurora-dev-public | sha256sum | cut -d' ' -f1 > android/dev-cert.sha256
-          git config user.name aurora-bot
-          git config user.email 'aurora-bot@users.noreply.github.com'
-          git add android/dev-keystore.jks.b64 android/dev-cert.sha256
-          git commit -m 'Bootstrap public test-only signing key'
-          git push origin HEAD:main
-          printf 'Dev certificate SHA256: %s\n' "$(cat android/dev-cert.sha256)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Confirm public key files
-        run: |
           test -s android/dev-keystore.jks.b64
           test -s android/dev-cert.sha256
-          printf 'Dev keystore bytes: %s\n' "$(wc -c < android/dev-keystore.jks.b64)" >> "$GITHUB_STEP_SUMMARY"
-          printf 'Dev certificate SHA256: %s\n' "$(cat android/dev-cert.sha256)" >> "$GITHUB_STEP_SUMMARY"
+          test "$(wc -c < android/dev-keystore.jks.b64)" -gt 100
+          umask 077
+          base64 -d android/dev-keystore.jks.b64 > "$RUNNER_TEMP/aurora-dev.jks"
+          keytool -list -v -keystore "$RUNNER_TEMP/aurora-dev.jks" \
+            -storepass aurora-dev-public -alias aurora-dev >/dev/null
+          actual="$(keytool -exportcert -rfc -alias aurora-dev -keystore "$RUNNER_TEMP/aurora-dev.jks" \
+            -storepass aurora-dev-public | openssl x509 -outform der | sha256sum | cut -d' ' -f1)"
+          expected="$(tr -d '[:space:]' < android/dev-cert.sha256)"
+          [[ "$actual" =~ ^[0-9a-f]{64}$ ]]
+          test "$actual" = "$expected"
+          printf 'Dev certificate SHA256: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
