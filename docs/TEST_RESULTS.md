@@ -9,3 +9,10 @@
 Unverified and must not be reported as PASS: physical dev→dev update without reinstall, WorkManager daily notification opt-out, active-VPN update blocking, production release fingerprint, and release-channel device installation.
 
 Live VPN traffic, DNS and IPv6, reconnect and router acceptance remain unverified.
+
+
+## 2026-11-30 automation verification
+
+- Checked merge commit `82f6bbdd6016c748f84fc43f766755b49cb121c1` with GitHub Actions workflow-run lookup.
+- Result: no workflow runs returned for this post-merge commit at the time of check.
+- This is a verification gap, not a PASS: post-merge CI, prerelease publication and real release fingerprint remain unverified.
