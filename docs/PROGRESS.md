@@ -12,3 +12,5 @@
 - Still not proven by logs: physical dev→dev update without reinstall, production key setup/fingerprint, WorkManager daily notification opt-out, active-VPN update blocking, and a real release fingerprint report.
 - The next gate is owner-controlled release-secret setup plus device evidence. Do not generate a production key automatically.
 - PR22 remains untouched.
+
+2026-11-30 automation verification: checked main merge commit `82f6bbdd6016c748f84fc43f766755b49cb121c1`; GitHub returned no workflow runs for that commit at this check. Therefore post-merge CI, release publication and real release fingerprint remain unverified. No production key/secrets created; PR22/router/D2K/DoQ untouched.
