@@ -20,3 +20,10 @@
 - Step 0 continuation: release-channel gates restated without changing application behavior.
 - No real signing keys, secrets, Telegram publication, router access, OTA, or hardware actions were performed.
 - Release fingerprint, install-over-previous-build, and device acceptance remain **НЕ ПРОВЕРЕНО** until owner-controlled steps are completed.
+
+
+## 2026-12-01 — automation run 11
+- Scanned open PRs: only unrelated PR #22 and legacy bootstrap PR #2 were open; no Priority 1 signing/updater PR was open.
+- Added `docs/PRIORITY1_AUTOMATION_RUN11.md` with exact evidence gates for signing, updater integrity, publication, and device acceptance.
+- No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
+- Release fingerprint and post-merge/device acceptance remain **НЕ ПРОВЕРЕНО** until exact workflow logs and owner-controlled device evidence exist.
