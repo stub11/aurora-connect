@@ -16,3 +16,11 @@ Live VPN traffic, DNS and IPv6, reconnect and router acceptance remain unverifie
 - Checked merge commit `82f6bbdd6016c748f84fc43f766755b49cb121c1` with GitHub Actions workflow-run lookup.
 - Result: no workflow runs returned for this post-merge commit at the time of check.
 - This is a verification gap, not a PASS: post-merge CI, prerelease publication and real release fingerprint remain unverified.
+
+
+## 2026-12-01 — automation run 11
+
+- Open PR scan found no Priority 1 signing/updater PR; PR #22 was left untouched.
+- Repository inspection confirmed the README dev-build warning and the documented owner-controlled release-key gate.
+- Added `docs/PRIORITY1_AUTOMATION_RUN11.md`.
+- This run did not claim PASS: no exact-head workflow evidence, real release fingerprint, or new device evidence was produced.
