@@ -24,6 +24,7 @@ android {
   versionName = auroraVersionName
   val devCertificate = rootProject.file("android/dev-cert.sha256").readText().trim()
   buildConfigField("String", "DEV_CERT_SHA256", "\"$devCertificate\"")
+  buildConfigField("String", "RELEASE_CERT_SHA256", "\"${signingValues["ANDROID_RELEASE_CERT_SHA256"].orEmpty()}\"")
   buildConfigField("String", "UPDATE_CHANNEL", "\"dev\"")
  }
  signingConfigs {
