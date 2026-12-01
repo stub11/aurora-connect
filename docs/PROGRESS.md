@@ -14,3 +14,9 @@
 - PR22 remains untouched.
 
 2026-11-30 automation verification: checked main merge commit `82f6bbdd6016c748f84fc43f766755b49cb121c1`; GitHub returned no workflow runs for that commit at this check. Therefore post-merge CI, release publication and real release fingerprint remain unverified. No production key/secrets created; PR22/router/D2K/DoQ untouched.
+
+
+## 2026-12-01 — automation continuation
+- Step 0 continuation: release-channel gates restated without changing application behavior.
+- No real signing keys, secrets, Telegram publication, router access, OTA, or hardware actions were performed.
+- Release fingerprint, install-over-previous-build, and device acceptance remain **НЕ ПРОВЕРЕНО** until owner-controlled steps are completed.
