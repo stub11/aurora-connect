@@ -117,23 +117,27 @@ jobs:
           from pathlib import Path
 
           package = Path("build/dev-release-badging.txt").read_text().splitlines()[0]
-          match = re.match(r"package: name='[^']+' versionCode='([0-9]+)' versionName='([^']+)'", package)
+          match = re.match(r"package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", package)
           expected_code = int(os.environ["GITHUB_RUN_NUMBER"])
+          expected_package = "dev.aurora.connect"
           expected_name = "0.1.0-" + os.environ["GITHUB_SHA"][:8]
-          if match is None or (int(match[1]), match[2]) != (expected_code, expected_name):
-              raise SystemExit("APK version does not match this CI run")
+          if match is None or (match[1], int(match[2]), match[3]) != (expected_package, expected_code, expected_name):
+              raise SystemExit("APK package/version does not match this CI run")
+          expected_channel = os.environ["CHANNEL"]
+          if expected_channel not in {"dev", "release"}:
+              raise SystemExit("Invalid signing channel")
 
           sbom = Path("app/build/reports/cyclonedx-direct/bom.json")
           bom = json.loads(sbom.read_text(encoding="utf-8"))
           components = {(item.get("group"), item["name"]) for item in bom["components"]}
           if (bom["bomFormat"] != "CycloneDX"
-                  or bom["metadata"]["component"]["version"] != match[2]
+                  or bom["metadata"]["component"]["version"] != match[3]
                   or ("com.wireguard.android", "tunnel") not in components):
               raise SystemExit("SBOM does not describe the APK in this CI run")
 
           assets = Path("build/dev-release")
           shutil.copyfile(sbom, assets / "sbom.cdx.json")
-          apk = assets / f"aurora-connect-{match[2]}.apk"
+          apk = assets / f"aurora-connect-{match[3]}.apk"
           shutil.copyfile(sys.argv[1], apk)
           with apk.open("rb") as stream:
               digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -142,8 +146,8 @@ jobs:
               f"{digest}  {apk.name}\n{sbom_digest}  sbom.cdx.json\n"
           )
           manifest = {
-              "versionCode": int(match[1]),
-              "versionName": match[2],
+              "versionCode": int(match[2]),
+              "versionName": match[3],
               "file": apk.name,
               "sha256": digest,
               "size": apk.stat().st_size,
