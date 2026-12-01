@@ -211,8 +211,8 @@ jobs:
           # Only historical dev tags may omit channel. Certificate verification below is mandatory.
           if m.get("channel", "dev" if channel == "dev" and "channel" not in m else None) != channel:
               raise SystemExit("Previous manifest channel mismatch")
-          if type(m.get("versionCode")) is not int or m["versionCode"] != int(sys.argv[1]):
-              raise SystemExit("Previous manifest version mismatch")
+          if type(m.get("versionCode")) is not int or m["versionCode"] >= int(sys.argv[1]):
+              raise SystemExit("Previous manifest is not older than current version")
           apks = list(p.glob("*.apk"))
           if len(apks) != 1 or m.get("file") != apks[0].name:
               raise SystemExit("Previous APK filename mismatch")
