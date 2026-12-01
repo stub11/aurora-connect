@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
   var metadata by remember { mutableStateOf("") }
   var busy by remember { mutableStateOf(false) }
   var snapshot by remember { mutableStateOf(WireGuardSnapshot(false,0,0,0)) }
+  val buildChannel = if (BuildConfig.DEBUG) "dev" else "release"
   val handshakeStatus = when (handshakeState(snapshot.up, snapshot.handshakeEpochMs, snapshot.sinceTransmitMs)) {
    HandshakeState.INACTIVE -> "Туннель отключён"
    HandshakeState.WAITING_FOR_TRAFFIC -> "Ожидаем исходящий трафик"
@@ -123,6 +124,10 @@ class MainActivity : ComponentActivity() {
   }) { padding ->
    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("Aurora Connect", style = MaterialTheme.typography.headlineMedium)
+    AssistChip(onClick = {}, label = { Text("Канал: $buildChannel · ${BuildConfig.VERSION_NAME}") })
+    if (buildChannel == "dev") {
+     Text("Не импортируй реальный конфиг в dev-сборку.", color = MaterialTheme.colorScheme.error)
+    }
     when(page) {
      0 -> {
       Text("Режим подключения")
