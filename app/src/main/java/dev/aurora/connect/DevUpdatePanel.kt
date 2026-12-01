@@ -29,7 +29,7 @@ internal fun DevUpdatePanel() {
 
     Text("Тестовая версия ${BuildConfig.VERSION_NAME} · сборка ${BuildConfig.VERSION_CODE}")
     Button(enabled = !busy, onClick = {
-        downloadJob = scope.launch {
+        scope.launch {
             busy = true
             release = null
             status = "Проверяем обновления…"
@@ -50,7 +50,7 @@ internal fun DevUpdatePanel() {
 
     release?.let { available ->
         Button(enabled = !busy, onClick = {
-            scope.launch {
+            downloadJob = scope.launch {
                 busy = true
                 try {
                     if (updater.canInstall()) {
@@ -85,7 +85,7 @@ internal fun DevUpdatePanel() {
                         status = "Разрешите установку для Aurora Connect, вернитесь и нажмите кнопку ещё раз"
                     }
                 } catch (e: CancellationException) {
-                    throw e
+                    status = "Загрузка отменена"
                 } catch (e: UpdateFailure) {
                     status = "${e.messageId}. Не удалось продолжить. Попробуйте ещё раз."
                 } catch (_: Exception) {
