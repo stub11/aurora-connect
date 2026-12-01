@@ -16,3 +16,14 @@ Replace placeholder locally. Post sanitized report in hardware issue; no IPs, ke
 5. Закрепите публичный SHA-256 сертификата release отдельно от dev через проверенный PR. При облачной генерации скачайте и проверьте резервную копию, удалите артефакт, одноразовый секрет шифрования и отключите workflow генерации. Не генерируйте ключ повторно для очередного обновления.
 6. После реализации CI проверьте `apksigner verify --print-certs` на двух последовательных APK одного канала и сравните сертификаты с закреплённым fingerprint. Переход старый → dev и dev → release требует однократного удаления прежнего APK, установки нового и повторного импорта конфигурации.
 7. До владельческой проверки не считать release-канал готовым: production-ключ не создавался, release fingerprint и установка на устройстве НЕ ПРОВЕРЕНЫ. Для dev-сборки всегда действует предупреждение: «Не импортируй реальный конфиг в dev-сборку».
+
+
+## Mobile-only Secrets checklist
+
+1. Open GitHub repository Settings → Secrets and variables → Actions in the mobile app/browser.
+2. Add only the required secret names; choose the password yourself and never send it in chat.
+3. Keep secret values out of Issues, PRs, logs, artifacts, and dispatch inputs.
+4. Restrict signing workflows to trusted main/tag contexts.
+5. Run a dry-run that exposes only package, versionCode, SHA-256, and verification result.
+6. Perform installation over the previous beta/dev build only with backup and rollback available.
+7. Record the result in an Issue; until then release fingerprint and hardware acceptance remain **НЕ ПРОВЕРЕНО**.
