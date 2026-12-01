@@ -20,7 +20,6 @@ import javax.net.ssl.HttpsURLConnection
 
 private const val REPOSITORY = "stub11/aurora-connect"
 private const val MAX_APK_BYTES = 100L * 1024 * 1024
-private val releaseTag = Regex("dev-([1-9][0-9]*)")
 private val apkName = Regex("aurora-connect-0\\.1\\.0-([0-9a-f]{8})\\.apk")
 private val checksum = Regex("sha256:([0-9a-f]{64})")
 
@@ -30,6 +29,7 @@ internal data class DevRelease(
     val url: String,
     val size: Long,
     val sha256: String,
+    val channel: String,
 )
 
 internal class UpdateFailure(val messageId: String) : Exception(messageId)
@@ -37,6 +37,11 @@ internal class UpdateFailure(val messageId: String) : Exception(messageId)
 internal class DevUpdater(private val context: Context) {
     private val manager = context.packageManager
     private val packageName = context.packageName
+    private val channel = BuildConfig.UPDATE_CHANNEL
+    private val pinnedCertificate = when (channel) {
+        "release" -> BuildConfig.RELEASE_CERT_SHA256
+        else -> BuildConfig.DEV_CERT_SHA256
+    }
 
     @Suppress("DEPRECATION")
     private fun installed(): PackageInfo =
@@ -44,9 +49,9 @@ internal class DevUpdater(private val context: Context) {
 
     fun check(): DevRelease? {
         val local = installed()
-        require(isDevSigned(local))
+        require(isPinned(local))
         require(!vpnActive())
-        val json = open("https://api.github.com/repos/$REPOSITORY/releases?per_page=20") {
+        val json = open("https://api.github.com/repos/$REPOSITORY/releases?per_page=100") {
             val bytes = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
             while (true) {
@@ -57,7 +62,7 @@ internal class DevUpdater(private val context: Context) {
             }
             JSONArray(bytes.toByteArray().toString(Charsets.UTF_8))
         }
-        return newestDevRelease(json, local.longVersionCode)
+        return newestChannelRelease(json, local.longVersionCode, channel)
     }
 
     fun canInstall(): Boolean = manager.canRequestPackageInstalls()
@@ -72,10 +77,10 @@ internal class DevUpdater(private val context: Context) {
         onVerify: suspend () -> Unit,
     ): Intent {
         val local = installed()
-        require(isDevSigned(local) && release.versionCode > local.longVersionCode)
+        require(release.channel == channel && isPinned(local) && release.versionCode > local.longVersionCode)
         require(!vpnActive())
 
-        val directory = File(context.cacheDir, "dev-updates")
+        val directory = File(context.cacheDir, "updates")
         require(directory.isDirectory || directory.mkdirs())
         val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
         directory.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
@@ -115,7 +120,7 @@ internal class DevUpdater(private val context: Context) {
             require(archive.packageName == packageName &&
                 archive.longVersionCode == release.versionCode &&
                 archive.versionName == release.versionName &&
-                isDevSigned(archive))
+                isPinned(archive))
             stage = "Подготовка установщика Android"
             val uri = FileProvider.getUriForFile(context, "$packageName.updates", apk)
             @Suppress("DEPRECATION")
@@ -139,35 +144,41 @@ internal class DevUpdater(private val context: Context) {
         return cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
-    private fun isDevSigned(info: PackageInfo): Boolean {
+    private fun isPinned(info: PackageInfo): Boolean {
         val signer = info.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
-        return MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).hex() ==
-            BuildConfig.DEV_CERT_SHA256
+        val actual = MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).hex()
+        return pinnedCertificate.isNotBlank() && actual.equals(pinnedCertificate, ignoreCase = true)
     }
 }
 
-internal fun newestDevRelease(releases: JSONArray, installedCode: Long): DevRelease? {
+internal fun newestChannelRelease(releases: JSONArray, installedCode: Long, channel: String): DevRelease? {
+    require(channel == "dev" || channel == "release")
+    val tagPrefix = "$channel-"
     var newest: DevRelease? = null
     for (index in 0 until releases.length()) {
         val release = releases.getJSONObject(index)
-        if (!release.getBoolean("prerelease") || release.getBoolean("draft")) continue
-        val tag = release.getString("tag_name")
-        val code = releaseTag.matchEntire(tag)?.groupValues?.get(1)?.toLongOrNull() ?: continue
+        if (!release.optBoolean("prerelease") || release.optBoolean("draft")) continue
+        val tag = release.optString("tag_name")
+        if (!tag.startsWith(tagPrefix)) continue
+        val code = tag.removePrefix(tagPrefix).toLongOrNull() ?: continue
         if (code <= (newest?.versionCode ?: installedCode)) continue
-        val assets = release.getJSONArray("assets")
+        val assets = release.optJSONArray("assets") ?: continue
         val apk = (0 until assets.length()).map(assets::getJSONObject)
             .filter { apkName.matches(it.optString("name")) }.singleOrNull() ?: continue
-        val name = apk.getString("name")
-        val shortSha = apkName.matchEntire(name)!!.groupValues[1]
+        val name = apk.optString("name")
+        val shortSha = apkName.matchEntire(name)?.groupValues?.get(1) ?: continue
         val size = apk.optLong("size")
         val digest = checksum.matchEntire(apk.optString("digest"))?.groupValues?.get(1) ?: continue
         val url = "https://github.com/$REPOSITORY/releases/download/$tag/$name"
         if (apk.optString("browser_download_url") != url || size !in 1..MAX_APK_BYTES ||
             apk.optString("state") != "uploaded") continue
-        newest = DevRelease(code, "0.1.0-$shortSha", url, size, digest)
+        newest = DevRelease(code, "0.1.0-$shortSha", url, size, digest, channel)
     }
     return newest
 }
+
+internal fun newestDevRelease(releases: JSONArray, installedCode: Long): DevRelease? =
+    newestChannelRelease(releases, installedCode, "dev")
 
 private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
 
