@@ -13,11 +13,9 @@ class DevUpdaterIntegrityContractTest {
         digest: String,
         size: Int = 1024,
         state: String = "uploaded",
-        url: String = "https://github.com/stub11/aurora-connect/releases/download/PLACEHOLDER/PLACEHOLDER",
+        url: String = "https://github.com/stub11/aurora-connect/releases/download/",
     ): JSONObject {
-        val expectedUrl = url
-            .replace("PLACEHOLDER", tag)
-            .replace("PLACEHOLDER", name)
+        val expectedUrl = "$url$tag/$name"
         return JSONObject()
             .put("tag_name", tag)
             .put("prerelease", true)
@@ -41,7 +39,7 @@ class DevUpdaterIntegrityContractTest {
             tag = "dev-51",
             name = "aurora-connect-0.1.0-abcdef12.apk",
             digest = "a".repeat(64),
-            url = "https://github.com/other/repo/releases/download/PLACEHOLDER/PLACEHOLDER",
+            url = "https://github.com/other/repo/releases/download/",
         )
         assertNull(newestChannelRelease(JSONArray().put(release), 50, "dev"))
     }
