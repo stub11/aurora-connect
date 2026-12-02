@@ -44,3 +44,9 @@ Live VPN traffic, DNS and IPv6, reconnect and router acceptance remain unverifie
 - Open PR scan found no Priority 1 signing/updater PR; PR #22 and PR #2 were left untouched.
 - Added `docs/PRIORITY1_AUTOMATION_RUN14.md` to preserve the evidence boundary and owner-only production signing steps.
 - This run did not claim PASS: no exact-head workflow evidence, real release fingerprint, or new device evidence was produced.
+
+
+## 2026-12-02 — automation run 15
+- Read-only audit of current `main` completed for Priority №1.
+- Confirmed README warning: «Не импортируй реальный конфиг в dev-сборку».
+- No new PASS claimed: no current exact-head workflow logs, real release fingerprint, owner-controlled production signing evidence, or fresh device evidence were produced in this run.
