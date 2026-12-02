@@ -92,14 +92,14 @@ class DevUpdaterIntegrityContractTest {
             name = "aurora-connect-0.1.0-dddddddd.apk",
             digest = "d".repeat(64),
         ).put("draft", true)
-        val missingDigest = release(
-            tag = "dev-55",
-            name = "aurora-connect-0.1.0-eeeeeeee.apk",
-            digest = "e".repeat(64),
-        )
-            .getJSONArray("assets")
-            .getJSONObject(0)
-            .remove("digest")
+        val missingDigest = JSONObject()
+            .put("name", "aurora-connect-0.1.0-eeeeeeee.apk")
+            .put("size", 1024)
+            .put("state", "uploaded")
+            .put(
+                "browser_download_url",
+                "https://github.com/stub11/aurora-connect/releases/download/dev-55/aurora-connect-0.1.0-eeeeeeee.apk",
+            )
         val releases = JSONArray()
             .put(draft)
             .put(
