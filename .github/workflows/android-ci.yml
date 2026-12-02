@@ -67,7 +67,7 @@ jobs:
           RELEASE_CERT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
             actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' cert.txt)
@@ -184,8 +184,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android build tools
-        uses: android-actions/setup-android@v3
+      - name: Locate preinstalled Android build tools
+        run: |
+          set -euo pipefail
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          test -n "$build_tools"
+          test -x "$build_tools/apksigner"
+          echo "ANDROID_BUILD_TOOLS=$build_tools" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v5
         with:
           name: aurora-dev-release
