@@ -27,3 +27,10 @@
 - Added `docs/PRIORITY1_AUTOMATION_RUN11.md` with exact evidence gates for signing, updater integrity, publication, and device acceptance.
 - No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
 - Release fingerprint and post-merge/device acceptance remain **НЕ ПРОВЕРЕНО** until exact workflow logs and owner-controlled device evidence exist.
+
+
+## 2026-12-02 — automation run 12
+- PR #61 was merged to `main` at exact merge commit `67b113c200e097938e3054d02caef82836c1d036`.
+- The merged change is limited to Priority №1 updater cancellation: bounded download cancellation remains cooperative and preserves HTTPS, package/version/size/SHA-256/certificate checks plus VPN fail-closed behavior.
+- Post-merge workflow lookup for the exact merge commit returned no workflow runs at this check. Therefore post-merge CI, prerelease publication, and real release fingerprint remain **НЕ ПРОВЕРЕНО**.
+- No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed. PR22 remains untouched.
