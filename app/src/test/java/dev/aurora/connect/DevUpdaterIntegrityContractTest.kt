@@ -1,0 +1,80 @@
+package dev.aurora.connect
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DevUpdaterIntegrityContractTest {
+    private fun release(
+        tag: String,
+        name: String,
+        digest: String,
+        size: Int = 1024,
+        state: String = "uploaded",
+        url: String = "https://github.com/stub11/aurora-connect/releases/download/",
+    ): JSONObject {
+        val expectedUrl = "$url$tag/$name"
+        return JSONObject()
+            .put("tag_name", tag)
+            .put("prerelease", true)
+            .put("draft", false)
+            .put(
+                "assets",
+                JSONArray().put(
+                    JSONObject()
+                        .put("name", name)
+                        .put("size", size)
+                        .put("state", state)
+                        .put("digest", "sha256:$digest")
+                        .put("browser_download_url", expectedUrl),
+                ),
+            )
+    }
+
+    @Test
+    fun rejectsAssetWithWrongRepositoryDownloadUrl() {
+        val release = release(
+            tag = "dev-51",
+            name = "aurora-connect-0.1.0-abcdef12.apk",
+            digest = "a".repeat(64),
+            url = "https://github.com/other/repo/releases/download/",
+        )
+        assertNull(newestChannelRelease(JSONArray().put(release), 50, "dev"))
+    }
+
+    @Test
+    fun rejectsAssetWithWrongFilenameShaOrSize() {
+        val wrongName = release(
+            "dev-51",
+            "aurora-connect-0.1.0-ABCDEF12.apk",
+            "a".repeat(64),
+        )
+        val wrongSha = release(
+            "dev-52",
+            "aurora-connect-0.1.0-abcdef12.apk",
+            "not-hex",
+        )
+        val wrongSize = release(
+            "dev-53",
+            "aurora-connect-0.1.0-abcdef12.apk",
+            "a".repeat(64),
+            size = 0,
+        )
+        val releases = JSONArray().put(wrongName).put(wrongSha).put(wrongSize)
+        assertNull(newestChannelRelease(releases, 50, "dev"))
+    }
+
+    @Test
+    fun acceptsOnlyTheNewestStrictlyNewerReleaseAndDerivesShortShaVersionName() {
+        val releases = JSONArray()
+            .put(release("dev-51", "aurora-connect-0.1.0-aaaaaaaa.apk", "a".repeat(64)))
+            .put(release("dev-52", "aurora-connect-0.1.0-bbbbbbbb.apk", "b".repeat(64)))
+            .put(release("dev-53", "aurora-connect-0.1.0-cccccccc.apk", "c".repeat(64)))
+        val result = newestChannelRelease(releases, 51, "dev")
+        assertEquals(53L, result?.versionCode)
+        assertEquals("0.1.0-cccccccc", result?.versionName)
+        assertEquals("dev", result?.channel)
+    }
+}
