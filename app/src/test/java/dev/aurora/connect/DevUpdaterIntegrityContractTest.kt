@@ -67,6 +67,13 @@ class DevUpdaterIntegrityContractTest {
     }
 
     @Test
+    fun rejectsReleaseChannelWhenDevChannelIsRequested() {
+        val releases = JSONArray()
+            .put(release("release-51", "aurora-connect-0.1.0-aaaaaaaa.apk", "a".repeat(64)))
+        assertNull(newestChannelRelease(releases, 50, "dev"))
+    }
+
+    @Test
     fun acceptsOnlyTheNewestStrictlyNewerReleaseAndDerivesShortShaVersionName() {
         val releases = JSONArray()
             .put(release("dev-51", "aurora-connect-0.1.0-aaaaaaaa.apk", "a".repeat(64)))
