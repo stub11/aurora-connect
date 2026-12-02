@@ -34,3 +34,9 @@
 - The merged change is limited to Priority №1 updater cancellation: bounded download cancellation remains cooperative and preserves HTTPS, package/version/size/SHA-256/certificate checks plus VPN fail-closed behavior.
 - Post-merge workflow lookup for the exact merge commit returned no workflow runs at this check. Therefore post-merge CI, prerelease publication, and real release fingerprint remain **НЕ ПРОВЕРЕНО**.
 - No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed. PR22 remains untouched.
+
+
+## 2026-12-02 — automation run 13
+- Added `docs/PRIORITY1_AUTOMATION_RUN13.md` as a documentation-only checkpoint for the signing/update gate.
+- No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
+- Exact workflow evidence, release fingerprint, install-over-previous-build, and device acceptance remain **НЕ ПРОВЕРЕНО**.
