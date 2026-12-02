@@ -212,8 +212,10 @@ jobs:
           m = json.loads((p / "update.json").read_text())
           import os, hashlib
           channel = os.environ["CHANNEL"]
-          # Only historical dev tags may omit channel. Certificate verification below is mandatory.
-          if m.get("channel", "dev" if channel == "dev" and "channel" not in m else None) != channel:
+          # Channel is mandatory in every manifest; never infer or fall back across channels.
+          if m.get("channel") not in {"dev", "release"}:
+              raise SystemExit("Previous manifest has no explicit channel")
+          if m["channel"] != channel:
               raise SystemExit("Previous manifest channel mismatch")
           if type(m.get("versionCode")) is not int or m["versionCode"] >= int(sys.argv[1]):
               raise SystemExit("Previous manifest is not older than current version")
