@@ -40,3 +40,10 @@
 - Added `docs/PRIORITY1_AUTOMATION_RUN13.md` as a documentation-only checkpoint for the signing/update gate.
 - No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
 - Exact workflow evidence, release fingerprint, install-over-previous-build, and device acceptance remain **НЕ ПРОВЕРЕНО**.
+
+
+## 2026-12-02 — automation run 11 post-merge check
+- Main is at exact merge commit `5a58ec2dfa416ac9f1e864930ff994c0537dc3e1` from PR #66.
+- GitHub Actions lookup for that exact merge commit returned no workflow runs at this check.
+- Therefore post-merge CI, main prerelease APK/`update.json` publication, real release fingerprint, and device acceptance remain **НЕ ПРОВЕРЕНО**.
+- No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed. PR22 remains untouched.
