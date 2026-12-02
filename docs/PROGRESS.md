@@ -61,3 +61,10 @@
 - Added `docs/PRIORITY1_AUTOMATION_RUN14.md` with owner-controlled signing, updater, publication, and device-evidence gates.
 - No production key/secrets, PAT, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
 - Exact workflow logs, real release fingerprint, and device acceptance remain **НЕ ПРОВЕРЕНО**.
+
+
+## 2026-12-02 — automation run 15
+- Audited only `stub11/aurora-connect` Priority №1 on `main`.
+- No open Priority №1 signing/updater PR was found; PR #22 and unrelated work were not touched.
+- README still contains the dev-build trust warning. Main documentation still marks production fingerprint, owner-controlled production secret setup, exact post-merge CI publication, and device acceptance as НЕ ПРОВЕРЕНО.
+- No production key, secret, PAT, router/PC access, D2K/DoQ change, or hardware action was performed.
