@@ -54,3 +54,10 @@
 - Confirmed PR #22 exact-head CI success for Router preflight, Legacy runner check and Android CI; mergeability remains false and no merge was attempted.
 - Confirmed PR #2 exact-head Preflight CI success; no merge was attempted.
 - Release signing, production fingerprint, device installation, Telegram and router/D2K/DoQ remain НЕ ПРОВЕРЕНО.
+
+
+## 2026-12-02 — automation run 14
+- Open PR scan found only unrelated PR #22 and legacy bootstrap PR #2; no Priority 1 signing/updater PR was open.
+- Added `docs/PRIORITY1_AUTOMATION_RUN14.md` with owner-controlled signing, updater, publication, and device-evidence gates.
+- No production key/secrets, PAT, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
+- Exact workflow logs, real release fingerprint, and device acceptance remain **НЕ ПРОВЕРЕНО**.
