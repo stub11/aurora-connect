@@ -84,4 +84,43 @@ class DevUpdaterIntegrityContractTest {
         assertEquals("0.1.0-cccccccc", result?.versionName)
         assertEquals("dev", result?.channel)
     }
+
+    @Test
+    fun rejectsDraftReleaseAndAssetWithoutSha256Digest() {
+        val draft = release(
+            tag = "dev-54",
+            name = "aurora-connect-0.1.0-dddddddd.apk",
+            digest = "d".repeat(64),
+        ).put("draft", true)
+        val missingDigest = JSONObject()
+            .put("name", "aurora-connect-0.1.0-eeeeeeee.apk")
+            .put("size", 1024)
+            .put("state", "uploaded")
+            .put(
+                "browser_download_url",
+                "https://github.com/stub11/aurora-connect/releases/download/dev-55/aurora-connect-0.1.0-eeeeeeee.apk",
+            )
+        val releases = JSONArray()
+            .put(draft)
+            .put(
+                JSONObject()
+                    .put("tag_name", "dev-55")
+                    .put("prerelease", true)
+                    .put("draft", false)
+                    .put("assets", JSONArray().put(missingDigest)),
+            )
+        assertNull(newestChannelRelease(releases, 50, "dev"))
+    }
+
+    @Test
+    fun rejectsAssetMarkedNotUploaded() {
+        val asset = release(
+            tag = "dev-56",
+            name = "aurora-connect-0.1.0-ffffffff.apk",
+            digest = "f".repeat(64),
+            state = "starter",
+        )
+        assertNull(newestChannelRelease(JSONArray().put(asset), 50, "dev"))
+    }
+
 }
