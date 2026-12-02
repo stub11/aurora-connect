@@ -17,6 +17,8 @@ import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 private const val REPOSITORY = "stub11/aurora-connect"
 private const val MAX_APK_BYTES = 100L * 1024 * 1024
@@ -96,12 +98,14 @@ internal class DevUpdater(private val context: Context) {
                 apk.outputStream().use { output ->
                     val buffer = ByteArray(32 * 1024)
                     while (true) {
+                        currentCoroutineContext().ensureActive()
                         val count = input.read(buffer)
                         if (count < 0) break
                         size += count
                         require(size <= release.size)
                         digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
+                        currentCoroutineContext().ensureActive()
                         val current = (size * 100 / release.size).toInt()
                         if (current != percentage) {
                             percentage = current

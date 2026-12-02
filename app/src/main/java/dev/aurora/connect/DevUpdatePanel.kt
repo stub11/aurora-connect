@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
 
 @Composable
 internal fun DevUpdatePanel() {
@@ -24,6 +25,7 @@ internal fun DevUpdatePanel() {
     var status by remember { mutableStateOf("") }
     var downloadPercent by remember { mutableStateOf<Int?>(null) }
     var verifying by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
 
     Text("Тестовая версия ${BuildConfig.VERSION_NAME} · сборка ${BuildConfig.VERSION_CODE}")
     Button(enabled = !busy, onClick = {
@@ -48,7 +50,7 @@ internal fun DevUpdatePanel() {
 
     release?.let { available ->
         Button(enabled = !busy, onClick = {
-            scope.launch {
+            downloadJob = scope.launch {
                 busy = true
                 try {
                     if (updater.canInstall()) {
@@ -83,7 +85,7 @@ internal fun DevUpdatePanel() {
                         status = "Разрешите установку для Aurora Connect, вернитесь и нажмите кнопку ещё раз"
                     }
                 } catch (e: CancellationException) {
-                    throw e
+                    status = "Загрузка отменена"
                 } catch (e: UpdateFailure) {
                     status = "${e.messageId}. Не удалось продолжить. Попробуйте ещё раз."
                 } catch (_: Exception) {
@@ -92,9 +94,13 @@ internal fun DevUpdatePanel() {
                     downloadPercent = null
                     verifying = false
                     busy = false
+                    downloadJob = null
                 }
             }
         }) { Text("Скачать и установить") }
+        if (busy) {
+            Button(onClick = { downloadJob?.cancel() }) { Text("Отменить") }
+        }
     }
     if (status.isNotEmpty()) Text(status)
     val percent = downloadPercent
