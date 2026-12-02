@@ -86,7 +86,7 @@ jobs:
           ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          signer="$ANDROID_BUILD_TOOLS/apksigner"
           apk=app/build/outputs/apk/release/app-release.apk
           "$signer" verify --print-certs "$apk" > build/first-cert.txt
           gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
@@ -105,7 +105,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/dev-release
           apk=app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/dev-release-badging.txt
+          "$ANDROID_BUILD_TOOLS/aapt" dump badging "$apk" > build/dev-release-badging.txt
           python - "$apk" <<'PY'
           import datetime
           import hashlib
@@ -118,7 +118,7 @@ jobs:
 
           package = Path("build/dev-release-badging.txt").read_text().splitlines()[0]
           match = re.match(r"package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", package)
-          expected_code = int(os.environ["GITHUB_RUN_NUMBER"])
+          expected_code = 1000000 + int(os.environ["GITHUB_RUN_NUMBER"])
           expected_package = "dev.aurora.connect"
           expected_name = "0.1.0-" + os.environ["GITHUB_SHA"][:8]
           if match is None or (match[1], int(match[2]), match[3]) != (expected_package, expected_code, expected_name):
