@@ -31,3 +31,10 @@ Live VPN traffic, DNS and IPv6, reconnect and router acceptance remain unverifie
 - Exact main merge commit checked: `5a58ec2dfa416ac9f1e864930ff994c0537dc3e1`.
 - Workflow lookup returned no runs for this commit at check time.
 - This is a verification gap, not a PASS: post-merge CI, prerelease publication, real release fingerprint, and device acceptance remain unverified.
+
+
+## 2026-12-02 — automation run 11 step 0
+
+- Exact-head CI evidence: PR #22 `875c5131fc5ef7a03e5af45ede57fa1221dccb7a`: Router preflight CI, Legacy runner check, Android CI — success.
+- Exact-head CI evidence: PR #2 `5ed0778ced3bc23bf1cafd7eec4f90aaad07a242`: Preflight CI — success.
+- No production signing, Telegram publication, router access, D2K/DoQ, or hardware validation performed.

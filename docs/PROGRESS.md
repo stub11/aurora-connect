@@ -47,3 +47,10 @@
 - GitHub Actions lookup for that exact merge commit returned no workflow runs at this check.
 - Therefore post-merge CI, main prerelease APK/`update.json` publication, real release fingerprint, and device acceptance remain **НЕ ПРОВЕРЕНО**.
 - No production key/secrets, router access, D2K/DoQ, Telegram transport, or hardware actions were performed. PR22 remains untouched.
+
+
+## 2026-12-02 — automation run 11 step 0
+- Added documentation-only inventory and feedback policy on branch `docs/step0-inventory-20261202-run11`.
+- Confirmed PR #22 exact-head CI success for Router preflight, Legacy runner check and Android CI; mergeability remains false and no merge was attempted.
+- Confirmed PR #2 exact-head Preflight CI success; no merge was attempted.
+- Release signing, production fingerprint, device installation, Telegram and router/D2K/DoQ remain НЕ ПРОВЕРЕНО.
