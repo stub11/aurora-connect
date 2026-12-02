@@ -24,3 +24,10 @@ Live VPN traffic, DNS and IPv6, reconnect and router acceptance remain unverifie
 - Repository inspection confirmed the README dev-build warning and the documented owner-controlled release-key gate.
 - Added `docs/PRIORITY1_AUTOMATION_RUN11.md`.
 - This run did not claim PASS: no exact-head workflow evidence, real release fingerprint, or new device evidence was produced.
+
+
+## 2026-12-02 — automation run 11 post-merge check
+
+- Exact main merge commit checked: `5a58ec2dfa416ac9f1e864930ff994c0537dc3e1`.
+- Workflow lookup returned no runs for this commit at check time.
+- This is a verification gap, not a PASS: post-merge CI, prerelease publication, real release fingerprint, and device acceptance remain unverified.
