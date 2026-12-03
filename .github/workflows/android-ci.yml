@@ -118,7 +118,7 @@ jobs:
 
           package = Path("build/dev-release-badging.txt").read_text().splitlines()[0]
           match = re.match(r"package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", package)
-          expected_code = 1000000 + int(os.environ["GITHUB_RUN_NUMBER"])
+          expected_code = int(os.environ["GITHUB_RUN_NUMBER"])
           expected_package = "dev.aurora.connect"
           expected_name = "0.1.0-" + os.environ["GITHUB_SHA"][:8]
           if match is None or (match[1], int(match[2]), match[3]) != (expected_package, expected_code, expected_name):
