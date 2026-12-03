@@ -78,9 +78,17 @@ jobs:
           signer="$ANDROID_BUILD_TOOLS/apksigner"
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
-            actual=$(awk 'tolower($0) ~ /certificate sha-256 digest:/ { sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(/[[:space:]:]/, ""); print tolower(); exit }' cert.txt)
+            actual=$(awk '{
+              line=tolower($0)
+              if (line ~ /certificate sha-256 digest:/) {
+                sub(/^.*certificate sha-256 digest:[[:space:]]*/, "", line)
+                gsub(/[[:space:]:]/, "", line)
+                print line
+                exit
+              }
+            }' cert.txt)
             expected=$(tr -d '[:space:]:' < android/dev-cert.sha256 | tr '[:upper:]' '[:lower:]')
-            if [[ "$apk" == */release/* && "$CHANNEL" == release ]]; then expected="$RELEASE_CERT"; fi
+            if [[ "$apk" == */release/* && "$CHANNEL" == release ]]; then expected=$(printf '%s' "$RELEASE_CERT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]'); fi
             test -n "$actual"
             test "$actual" = "$expected"
             test "$(grep -i -c 'certificate SHA-256 digest:' cert.txt)" = 1
