@@ -79,8 +79,7 @@ jobs:
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
             actual=$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' cert.txt | tr -d ':[:space:]')
-            expected=$(keytool -exportcert -keystore build/aurora-dev.jks -storepass aurora-dev-public -alias aurora-dev \
-              | sha256sum | awk '{print tolower($1)}')
+            expected=$(tr -d '[:space:]' < android/dev-cert.sha256 | tr '[:upper:]' '[:lower:]')
             test -n "$expected"
             if [[ "$apk" == */release/* && "$CHANNEL" == release ]]; then expected="$RELEASE_CERT"; fi
             test "$actual" = "$expected"
