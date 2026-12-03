@@ -109,9 +109,9 @@ jobs:
           gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
           "$signer" verify --print-certs "$apk" > build/second-cert.txt
           for cert in build/first-cert.txt build/second-cert.txt; do
-            test "$(grep -c 'certificate SHA-256 digest:' "$cert")" = 1
+            test "$(grep -i -c 'certificate SHA-256 digest:' "$cert")" = 1
           done
-          diff <(grep 'certificate SHA-256 digest:' build/first-cert.txt) <(grep 'certificate SHA-256 digest:' build/second-cert.txt)
+          diff <(grep -i 'certificate SHA-256 digest:' build/first-cert.txt) <(grep -i 'certificate SHA-256 digest:' build/second-cert.txt)
       - name: Remove private signing material
         if: always()
         run: rm -f build/aurora-release.jks
@@ -252,6 +252,6 @@ jobs:
             for cert in previous-cert.txt current-cert.txt; do
               test "$(grep -c 'certificate SHA-256 digest:' "$cert")" = 1
             done
-            diff <(grep 'certificate SHA-256 digest:' previous-cert.txt) <(grep 'certificate SHA-256 digest:' current-cert.txt)
+            diff <(grep -i 'certificate SHA-256 digest:' previous-cert.txt) <(grep -i 'certificate SHA-256 digest:' current-cert.txt)
           fi
           gh release create "$CHANNEL-$GITHUB_RUN_NUMBER" "$APK" SHA256 update.json sbom.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$CHANNEL $VERSION_NAME" --notes "Предварительная сборка Aurora Connect ($CHANNEL). Для dev не импортируйте реальный конфиг."
