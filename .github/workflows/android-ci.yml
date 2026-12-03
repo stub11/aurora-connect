@@ -78,10 +78,10 @@ jobs:
           signer="$ANDROID_BUILD_TOOLS/apksigner"
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
-            actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' cert.txt)
+            actual=$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' cert.txt | tr -d ':[:space:]')
             expected=$(keytool -list -v -keystore build/aurora-dev.jks -storepass aurora-dev-public -alias aurora-dev \
-              | sed -n 's/^Certificate fingerprint (SHA-256): //p' \
-              | tr -d ':' | tr '[:upper:]' '[:lower:]')
+              | awk -F': ' '/Certificate fingerprint \\(SHA-256\\):/ {print tolower($2); exit}' \
+              | tr -d ':[:space:]')
             test -n "$expected"
             if [[ "$apk" == */release/* && "$CHANNEL" == release ]]; then expected="$RELEASE_CERT"; fi
             test "$actual" = "$expected"
@@ -97,7 +97,7 @@ jobs:
           ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
+          signer="${ANDROID_BUILD_TOOLS:?ANDROID_BUILD_TOOLS is not set}/apksigner"
           apk=app/build/outputs/apk/release/app-release.apk
           "$signer" verify --print-certs "$apk" > build/first-cert.txt
           gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
@@ -116,7 +116,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/dev-release
           apk=app/build/outputs/apk/release/app-release.apk
-          "${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/aapt" dump badging "$apk" > build/dev-release-badging.txt
+          "${ANDROID_BUILD_TOOLS:?ANDROID_BUILD_TOOLS is not set}/aapt" dump badging "$apk" > build/dev-release-badging.txt
           python - "$apk" <<'PY'
           import datetime
           import hashlib
