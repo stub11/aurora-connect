@@ -69,6 +69,16 @@ internal class DevUpdater(private val context: Context) {
 
     fun canInstall(): Boolean = manager.canRequestPackageInstalls()
 
+    /**
+     * Candidate APK must match the installed APK certificate byte-for-byte and the channel pin.
+     */
+    @Suppress("DEPRECATION")
+    internal fun sameSignerAsInstalled(archive: PackageInfo, installed: PackageInfo): Boolean {
+        val installedSigner = installed.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
+        val archiveSigner = archive.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
+        return installedSigner.contentEquals(archiveSigner) && isPinned(archive)
+    }
+
     fun installSettings(): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
 
@@ -124,7 +134,7 @@ internal class DevUpdater(private val context: Context) {
             require(archive.packageName == packageName &&
                 archive.longVersionCode == release.versionCode &&
                 archive.versionName == release.versionName &&
-                isPinned(archive))
+                sameSignerAsInstalled(archive, local))
             stage = "Подготовка установщика Android"
             val uri = FileProvider.getUriForFile(context, "$packageName.updates", apk)
             @Suppress("DEPRECATION")
