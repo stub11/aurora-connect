@@ -23,6 +23,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.11.1'
+      - name: Locate preinstalled Android build tools
+        run: |
+          set -euo pipefail
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          test -n "$build_tools"
+          test -x "$build_tools/apksigner"
+          test -x "$build_tools/aapt"
+          echo "ANDROID_BUILD_TOOLS=$build_tools" >> "$GITHUB_ENV"
       - name: Decode public dev key
         run: |
           mkdir -p build
@@ -67,7 +75,7 @@ jobs:
           RELEASE_CERT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
+          signer="$ANDROID_BUILD_TOOLS/apksigner"
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
             actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' cert.txt)
@@ -86,7 +94,7 @@ jobs:
           ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
+          signer="$ANDROID_BUILD_TOOLS/apksigner"
           apk=app/build/outputs/apk/release/app-release.apk
           "$signer" verify --print-certs "$apk" > build/first-cert.txt
           gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
@@ -105,7 +113,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/dev-release
           apk=app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/dev-release-badging.txt
+          "$ANDROID_BUILD_TOOLS/aapt" dump badging "$apk" > build/dev-release-badging.txt
           python - "$apk" <<'PY'
           import datetime
           import hashlib
@@ -118,7 +126,7 @@ jobs:
 
           package = Path("build/dev-release-badging.txt").read_text().splitlines()[0]
           match = re.match(r"package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", package)
-          expected_code = int(os.environ["GITHUB_RUN_NUMBER"])
+          expected_code = 1000000 + int(os.environ["GITHUB_RUN_NUMBER"])
           expected_package = "dev.aurora.connect"
           expected_name = "0.1.0-" + os.environ["GITHUB_SHA"][:8]
           if match is None or (match[1], int(match[2]), match[3]) != (expected_package, expected_code, expected_name):
@@ -203,24 +211,23 @@ jobs:
           VERSION_NAME="0.1.0-${GITHUB_SHA:0:8}"
           APK="aurora-connect-$VERSION_NAME.apk"
           sha256sum --check SHA256
-          # Compare only the latest published APK of this channel; never fall back across channels.
-          # This job must never mix dev and release history.
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' > tags.txt
           previous=$(awk -v prefix="$CHANNEL-" 'index($0,prefix)==1 { n=substr($0,length(prefix)+1); if(n ~ /^[0-9]+$/) print n }' tags.txt | sort -nr | sed -n '1p')
+          current_code=$(python -c 'import json; print(json.load(open("update.json"))["versionCode"])')
+          expected_code=$((1000000 + GITHUB_RUN_NUMBER))
+          test "$current_code" = "$expected_code"
           if [[ -n "$previous" ]]; then
-            test "$GITHUB_RUN_NUMBER" -gt "$previous"
             mkdir previous
             gh release download "$CHANNEL-$previous" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --pattern update.json --dir previous
-            python - "$previous" <<'PY'
-          import json, sys, pathlib
+            CURRENT_VERSION_CODE="$current_code" python - "$previous" <<'PY'
+          import json, pathlib, os, hashlib
           p = pathlib.Path("previous")
           m = json.loads((p / "update.json").read_text())
-          import os, hashlib
           channel = os.environ["CHANNEL"]
-          # Only historical dev tags may omit channel. Certificate verification below is mandatory.
           if m.get("channel", "dev" if channel == "dev" and "channel" not in m else None) != channel:
               raise SystemExit("Previous manifest channel mismatch")
-          if type(m.get("versionCode")) is not int or m["versionCode"] >= int(sys.argv[1]):
+          current = int(os.environ["CURRENT_VERSION_CODE"])
+          if type(m.get("versionCode")) is not int or m["versionCode"] >= current:
               raise SystemExit("Previous manifest is not older than current version")
           apks = list(p.glob("*.apk"))
           if len(apks) != 1 or m.get("file") != apks[0].name:
@@ -230,7 +237,7 @@ jobs:
           if m.get("sha256") != digest:
               raise SystemExit("Previous APK hash mismatch")
           PY
-            signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
+            signer="$ANDROID_BUILD_TOOLS/apksigner"
             "$signer" verify --print-certs previous/*.apk > previous-cert.txt
             "$signer" verify --print-certs "$APK" > current-cert.txt
             for cert in previous-cert.txt current-cert.txt; do
