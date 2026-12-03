@@ -20,7 +20,7 @@ android {
   applicationId = "dev.aurora.connect"
   minSdk = 29
   targetSdk = 35
-  versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+  versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toInt()?.let { 1000000 + it } ?: 1)
   versionName = auroraVersionName
   val devCertificate = rootProject.file("android/dev-cert.sha256").readText().trim()
   buildConfigField("String", "DEV_CERT_SHA256", "\"$devCertificate\"")
