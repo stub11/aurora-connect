@@ -78,9 +78,10 @@ jobs:
           signer="$ANDROID_BUILD_TOOLS/apksigner"
           for apk in app/build/outputs/apk/{debug,release}/*.apk; do
             "$signer" verify --print-certs "$apk" > cert.txt
-            actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' cert.txt)
-            expected=$(cat android/dev-cert.sha256)
+            actual=$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' cert.txt | tr -d '[:space:]')
+            expected=$(tr -d '[:space:]' < android/dev-cert.sha256)
             if [[ "$apk" == */release/* && "$CHANNEL" == release ]]; then expected="$RELEASE_CERT"; fi
+            test -n "$actual"
             test "$actual" = "$expected"
             test "$(grep -c 'certificate SHA-256 digest:' cert.txt)" = 1
             printf 'Certificate SHA256: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
@@ -88,7 +89,7 @@ jobs:
       - name: Verify repeat build of selected channel
         env:
           ANDROID_KEYSTORE_B64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
           ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
