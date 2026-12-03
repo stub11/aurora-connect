@@ -76,7 +76,7 @@ internal class DevUpdater(private val context: Context) {
     internal fun sameSignerAsInstalled(archive: PackageInfo, installed: PackageInfo): Boolean {
         val installedSigner = installed.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
         val archiveSigner = archive.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
-        return installedSigner.size == archiveSigner.size &&\n            installedSigner.indices.all { index ->\n                installedSigner[index].toByteArray().contentEquals(archiveSigner[index].toByteArray())\n            } && isPinned(archive)
+        return installedSigner.contentEquals(archiveSigner) && isPinned(archive)
     }
 
     fun installSettings(): Intent =
