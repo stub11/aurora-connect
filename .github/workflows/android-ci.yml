@@ -86,7 +86,7 @@ jobs:
           ANDROID_RELEASE_CERT_SHA256: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
           apk=app/build/outputs/apk/release/app-release.apk
           "$signer" verify --print-certs "$apk" > build/first-cert.txt
           gradle :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon
@@ -230,7 +230,7 @@ jobs:
           if m.get("sha256") != digest:
               raise SystemExit("Previous APK hash mismatch")
           PY
-            signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+            signer="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}/apksigner"
             "$signer" verify --print-certs previous/*.apk > previous-cert.txt
             "$signer" verify --print-certs "$APK" > current-cert.txt
             for cert in previous-cert.txt current-cert.txt; do
