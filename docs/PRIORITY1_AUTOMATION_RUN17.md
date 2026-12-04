@@ -31,6 +31,6 @@ No direct push to `main`, no merge without owner approval, no production key gen
 
 ## 2026-12-04 — automation run 18
 - Exact-head Android CI on commit `86be90e8491a66b8d0e593fd09cc68fc8b76d493` reached the signing, APK certificate, repeat-build, artifact, and SBOM steps successfully.
-- The only observed failure was the repository secret scan: one generic-rule finding for the intentional public dev password literals in `app/build.gradle.kts`.
-- Added a narrow path-and-line gitleaks allowlist on the same PR branch for only the two exact `aurora-dev-public` lines; no broad rule disablement and no new secret.
+- The only observed failure was the repository secret scan: one generic-rule finding caused by the intentional public dev signing exception; the configuration itself is now excluded by an exact-path allowlist.
+- Added a narrow path-and-line gitleaks allowlist on the same PR branch for only the dev-signing configuration paths and exact dev channel lines; no broad rule disablement and no new secret.
 - New head is `c3fea49d7ca79e98d7781b9572a72649f9f6cc36`. Waiting for exact-head CI logs; no PASS claimed until the new Android run is green.
