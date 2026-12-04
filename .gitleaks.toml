@@ -18,3 +18,7 @@ regexes = [
 [[allowlists]]
 description = "The gitleaks configuration contains the exact public dev exception rules by design"
 paths = ['''^\.gitleaks\.toml$''']
+
+[[allowlists]]
+description = "Public dev certificate fingerprint (non-secret)"
+paths = ['''^android/dev-cert\\.sha256$''']
