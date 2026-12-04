@@ -93,6 +93,14 @@ internal class DevUpdater(private val context: Context) {
         val local = installed()
         require(release.channel == channel && isPinned(local) && release.versionCode > local.longVersionCode)
         require(!vpnActive())
+        val tag = release.url.substringAfter("/releases/download/").substringBefore("/")
+        val manifest = fetchUpdateManifest("https://github.com/$REPOSITORY/releases/download/$tag/update.json")
+        require(manifest.versionCode == release.versionCode &&
+            manifest.versionName == release.versionName &&
+            manifest.file == release.url.substringAfterLast("/") &&
+            manifest.sha256 == release.sha256 &&
+            manifest.size == release.size &&
+            manifest.channel == release.channel)
 
         val directory = File(context.cacheDir, "updates")
         require(directory.isDirectory || directory.mkdirs())
@@ -195,6 +203,30 @@ internal fun newestChannelRelease(releases: JSONArray, installedCode: Long, chan
 
 internal fun newestDevRelease(releases: JSONArray, installedCode: Long): DevRelease? =
     newestChannelRelease(releases, installedCode, "dev")
+
+private data class UpdateManifest(
+    val versionCode: Long,
+    val versionName: String,
+    val file: String,
+    val sha256: String,
+    val size: Long,
+    val channel: String,
+)
+
+private fun fetchUpdateManifest(address: String): UpdateManifest = open(address) { input ->
+    val body = input.readBytes().toString(Charsets.UTF_8)
+    val json = org.json.JSONObject(body)
+    val code = json.getLong("versionCode")
+    val versionName = json.getString("versionName")
+    val file = json.getString("file")
+    val sha256 = json.getString("sha256")
+    val size = json.getLong("size")
+    val channel = json.getString("channel")
+    require(code > 0 && versionName.matches(Regex("0\\.1\\.0-[0-9a-f]{8}")))
+    require(file.matches(apkName) && sha256.matches(Regex("[0-9a-f]{64}")) && size in 1..MAX_APK_BYTES)
+    require(channel == "dev" || channel == "release")
+    UpdateManifest(code, versionName, file, sha256, size, channel)
+}
 
 private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
 
