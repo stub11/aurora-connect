@@ -186,6 +186,7 @@ internal fun newestChannelRelease(releases: JSONArray, installedCode: Long, chan
         if (!tag.startsWith(tagPrefix)) continue
         val code = tag.removePrefix(tagPrefix).toLongOrNull() ?: continue
         if (code <= (newest?.versionCode ?: installedCode)) continue
+        val assets = release.optJSONArray("assets") ?: continue
         val apk = (0 until assets.length()).map(assets::getJSONObject)
             .filter { apkName.matches(it.optString("name")) }.singleOrNull() ?: continue
         val name = apk.optString("name")
