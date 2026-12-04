@@ -93,6 +93,14 @@ internal class DevUpdater(private val context: Context) {
         val local = installed()
         require(release.channel == channel && isPinned(local) && release.versionCode > local.longVersionCode)
         require(!vpnActive())
+        val tag = release.url.substringAfter("/releases/download/").substringBefore("/")
+        val manifest = fetchUpdateManifest("https://github.com/$REPOSITORY/releases/download/$tag/update.json")
+        require(manifest.versionCode == release.versionCode &&
+            manifest.versionName == release.versionName &&
+            manifest.file == release.url.substringAfterLast("/") &&
+            manifest.sha256 == release.sha256 &&
+            manifest.size == release.size &&
+            manifest.channel == release.channel)
 
         val directory = File(context.cacheDir, "updates")
         require(directory.isDirectory || directory.mkdirs())
@@ -178,11 +186,8 @@ internal fun newestChannelRelease(releases: JSONArray, installedCode: Long, chan
         if (!tag.startsWith(tagPrefix)) continue
         val code = tag.removePrefix(tagPrefix).toLongOrNull() ?: continue
         if (code <= (newest?.versionCode ?: installedCode)) continue
-        val assets = release.optJSONArray("assets") ?: continue
         val apk = (0 until assets.length()).map(assets::getJSONObject)
             .filter { apkName.matches(it.optString("name")) }.singleOrNull() ?: continue
-        val manifestAsset = (0 until assets.length()).map(assets::getJSONObject)
-            .singleOrNull { it.optString("name") == "update.json" } ?: continue
         val name = apk.optString("name")
         val shortSha = apkName.matchEntire(name)?.groupValues?.get(1) ?: continue
         val size = apk.optLong("size")
@@ -190,14 +195,7 @@ internal fun newestChannelRelease(releases: JSONArray, installedCode: Long, chan
         val url = "https://github.com/$REPOSITORY/releases/download/$tag/$name"
         if (apk.optString("browser_download_url") != url || size !in 1..MAX_APK_BYTES ||
             apk.optString("state") != "uploaded") continue
-        val manifestUrl = "https://github.com/$REPOSITORY/releases/download/$tag/update.json"
-        if (manifestAsset.optString("browser_download_url") != manifestUrl ||
-            manifestAsset.optString("state") != "uploaded") continue
-        val manifest = runCatching { fetchUpdateManifest(manifestUrl) }.getOrNull() ?: continue
-        if (manifest.versionCode != code || manifest.versionName != "0.1.0-$shortSha" ||
-            manifest.file != name || manifest.sha256 != digest || manifest.size != size ||
-            manifest.channel != channel) continue
-        newest = DevRelease(code, manifest.versionName, url, size, digest, channel)
+        newest = DevRelease(code, "0.1.0-$shortSha", url, size, digest, channel)
     }
     return newest
 }
