@@ -61,3 +61,10 @@
 - Added `docs/PRIORITY1_AUTOMATION_RUN14.md` with owner-controlled signing, updater, publication, and device-evidence gates.
 - No production key/secrets, PAT, router access, D2K/DoQ, Telegram transport, or hardware actions were performed.
 - Exact workflow logs, real release fingerprint, and device acceptance remain **НЕ ПРОВЕРЕНО**.
+
+
+## 2026-12-04 — automation run 17
+- Continued PR #82 only for stub11/aurora-connect; PR22 and router/D2K/DoQ remained untouched.
+- Reconfirmed dev/release signing separation, fail-closed secret selection, updater integrity checks, WorkManager opt-out, and owner-only production key handling.
+- No production key, release fingerprint, device acceptance, Telegram publication, or direct main push performed.
+- Exact-head CI after the next branch commit remains the required gate; PASS only from logs.
