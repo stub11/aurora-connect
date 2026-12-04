@@ -1,5 +1,16 @@
 [extend]
 useDefault = true
+
 [[allowlists]]
-description = "Public test-only signing key"
+description = "Public test-only signing key material"
 paths = ['''^android/dev-keystore\.jks\.b64$''']
+
+[[allowlists]]
+description = "Exact public dev keystore password literals used only by the dev signing channel"
+matchCondition = "AND"
+regexTarget = "line"
+paths = ['''^app/build\.gradle\.kts$''']
+regexes = [
+  '''^\s*storePassword\s*=\s*"aurora-dev-public"\s*$''',
+  '''^\s*keyPassword\s*=\s*"aurora-dev-public"\s*$''',
+]
