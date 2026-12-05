@@ -182,7 +182,7 @@ jobs:
           path: build/dev-release/
           if-no-files-found: error
       - name: Scan secrets
-        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.2 git /repo --redact
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.2 dir /repo --redact --no-banner
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: android
