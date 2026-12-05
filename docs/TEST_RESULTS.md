@@ -44,3 +44,9 @@ Live VPN traffic, DNS and IPv6, reconnect and router acceptance remain unverifie
 - Open PR scan found no Priority 1 signing/updater PR; PR #22 and PR #2 were left untouched.
 - Added `docs/PRIORITY1_AUTOMATION_RUN14.md` to preserve the evidence boundary and owner-only production signing steps.
 - This run did not claim PASS: no exact-head workflow evidence, real release fingerprint, or new device evidence was produced.
+
+
+## 2026-12-04 — automation run 17
+- PR #82 remains the single Priority 1 signing/updater line.
+- Existing exact-head checks were previously green for Router preflight, Android CI and Legacy runner on commit 4e3243067193d32dd23e53200d1b96eb3ec6d372.
+- No new PASS claimed until the next exact-head run is green and inspected from logs.
