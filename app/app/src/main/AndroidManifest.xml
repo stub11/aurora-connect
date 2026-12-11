@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application android:theme="@android:style/Theme.Material.NoActionBar"
+                 android:label="CM" android:usesCleartextTraffic="false"
+                 android:allowBackup="false">
+        <provider android:name="androidx.core.content.FileProvider"
+                  android:authorities="${applicationId}.updates"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                       android:resource="@xml/cm_update_paths"/>
+        </provider>
+        <activity android:name=".MainActivity" android:exported="true"
+                  android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Ссылка с адресом и токеном агента: заполняет форму одним тапом
+                 вместо набора адреса вручную. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="cm-aurora" android:host="connect"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

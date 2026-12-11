@@ -1,0 +1,46 @@
+# Сборки и кэши
+build/
+.gradle/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Локальные настройки и IDE
+local.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Ключи и подписи — в проекте не появляются никогда
+*.jks
+*.keystore
+*.b64
+*.p12
+*.pem
+*.key
+secrets/
+*.secret
+
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+
+# Логи и временные данные
+*.log
+tmp/
+temp/
+*.tmp
+
+# Python/Node, если понадобятся для прототипов
+__pycache__/
+node_modules/
+.venv/
+
+# Собранные бинарники агента
+agent/aurora-agent
+agent/aurora-agent.exe
